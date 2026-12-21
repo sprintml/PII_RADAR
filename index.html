@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PII-RADAR: Rapid Detection and Replacement for PII Scrubbing</title>
+
+<!-- Meta tags for search engines and social media previews -->
+<meta name="description" content="Project page for PII-RADAR, a scrubber that replaces each detected PII with a realistic one of the same type, drawn from a pool of validated synthetic identities and formatted to match the original document.">
+<meta name="keywords" content="PII, scrubbing, privacy, membership inference, data extraction, language models, synthetic data">
+<meta property="og:title" content="PII-RADAR: Rapid Detection and Replacement for PII Scrubbing">
+<meta property="og:description" content="Replace PII with realistic fakes, or the PII you miss leak more. PII-RADAR lowers the privacy risk of any PII it misses by up to 3× compared to baselines, and is up to 10× faster than other scrubbers that replace rather than redact.">
+
+<link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=STIX+Two+Text:ital@0;1&display=swap">
+<link rel="stylesheet" href="static/css/index.css">
+</head>
+<body>
+
+<nav aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top">PII-RADAR</a>
+    <div class="scroll">
+      <a href="#abstract">Abstract</a>
+      <a href="#teaser">Overview</a>
+      <a href="#why">Findings</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="band head" id="top">
+  <div class="wrap">
+    <h1>PII-<span>RADAR</span></h1>
+    <p class="sub" aria-label="RApid Detection And Replacement for PII Scrubbing"><u>RA</u>pid <u>D</u>etection <u>A</u>nd <u>R</u>eplacement for PII Scrubbing</p>
+    <!-- Conference where the paper is accepted -->
+    <div class="venue">
+      <a href="https://iclr.cc/Conferences/2027" target="_blank" rel="noopener noreferrer"><img src="static/images/iclr_logo.svg" alt="ICLR logo" class="venue-logo"></a>
+      <p class="venue-name">Accepted at ICLR 2027</p>
+    </div>
+    <p class="authors"><span><a href="https://antonikowalczuk.com/" target="_blank" rel="noopener noreferrer">Antoni Kowalczuk</a><sup>1*</sup></span> <span><a href="https://bartlomiejmarek.github.io/" target="_blank" rel="noopener noreferrer">Bartłomiej Marek</a><sup>1*</sup></span> <span><a href="https://www.omthakkar.com/" target="_blank" rel="noopener noreferrer">Om Thakkar</a><sup>2</sup></span> <span><a href="https://adam-dziedzic.com/" target="_blank" rel="noopener noreferrer">Adam Dziedzic</a><sup>1</sup></span> <span><a href="https://franziska-boenisch.de/" target="_blank" rel="noopener noreferrer">Franziska Boenisch</a><sup>3,4,5†</sup></span></p>
+    <div class="affil"><p><span><sup>1</sup>CISPA Helmholtz Center for Information Security</span> <span><sup>2</sup>OpenAI</span> <span><sup>3</sup>TU Munich</span> <span><sup>4</sup>Fraunhofer AISEC</span></p><p><span><sup>5</sup>Munich Center for Machine Learning</span> <span class="note"><sup>*</sup>Equal contribution</span> <span class="note"><sup>†</sup>Work done at CISPA</span></p></div>
+    <div class="btns">
+      <!-- The paper is not public yet. Put its link in href and remove aria-disabled. -->
+      <a class="btn pri" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zm8 1v5h5"/></svg>Paper (soon)</a>
+      <a class="btn" href="https://github.com/sprintml/PII-RADAR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 4 12l4.6-4.6L10 8.8 6.8 12l3.2 3.2zm6.8 0L14 15.2l3.2-3.2L14 8.8l1.4-1.4L20 12z"/></svg>Code</a>
+      <a class="btn" href="https://huggingface.co/SprintML/PII-RADAR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zm0 2.3 6.4 3.6L12 11.5 5.6 7.9zM5 9.6l6 3.4v6.6l-6-3.4zm8 10V13l6-3.4v6.6z"/></svg>Model</a>
+      <a class="btn" href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="abstract">
+  <div class="wrap absx">
+    <h2 class="sr">Abstract</h2>
+    <p>Large language models have been shown to leak their training data, which becomes a privacy risk when this data contains personal information. In practice, vulnerable data is commonly removed using scrubbers, i.e., tools that detect personally identifiable information (PII) in a document and remove it before training. However, scrubbers are imperfect and miss some PII in the training data. In this work, we first show that, while scrubbing leaves less information exposed, the PII it misses becomes significantly more vulnerable. The leakage we observe increases with the detection rate, so scrubbers with stronger detectors increase the risk for missed PII. We identify PII removal as the primary cause of this leakage, because it leaves only a small amount of real PII in the dataset, which the model then memorizes. While synthetic rewriting of the detected PII should, in theory, resolve this issue, current rewriting tools generate highly repetitive or malformed text, increasing the risk similarly to removal. To address this issue, we propose PII-RADAR, a novel scrubber that replaces each detected PII with a realistic one of the same type, drawn from a pool of validated synthetic identities and formatted to match the original document. Contrary to other rewriting scrubbers, PII-RADAR’s replacements are diverse, well-formed, and non-repetitive, lowering the privacy risk of any PII it misses by up to 3× compared to baselines. Moreover, PII-RADAR outperforms all evaluated scrubbers on five of seven benchmarks, establishing a new state of the art in PII detection, while being up to 10× faster than other scrubbers that replace rather than redact.</p>
+  </div>
+</section>
+
+<section class="band teaser" id="teaser">
+  <div class="wrap">
+    <p class="kick">Overview</p>
+    <h2>Replace PII with realistic fakes, or the PII you miss leak more</h2>
+    <div class="tgrid">
+      <figure style="margin:0">
+        <div class="ctl">
+          <div class="seg" role="radiogroup" aria-label="Scrubbing strategy">
+            <label><input type="radio" name="mode" id="mode-none" value="none"><span>No scrubbing</span></label>
+            <label><input type="radio" name="mode" id="mode-mask" value="mask" checked><span>Masking</span></label>
+            <label><input type="radio" name="mode" id="mode-rew" value="rew"><span>Rewriting</span></label>
+            <label><input type="radio" name="mode" id="mode-radar" value="radar"><span>PII-RADAR</span></label>
+          </div>
+        </div>
+        <div class="sheet reveal" id="sheet">
+          <div class="top"><span>training_corpus.jsonl</span></div>
+          <ol id="corpus"></ol>
+        </div>
+      </figure>
+      <figure style="margin:0">
+        <h3>Leakage of missed PII</h3>
+        <div class="readout" id="readout"><b></b><span></span></div>
+        <div class="lk" id="lk" role="group" aria-label="Leakage of missed PII by scrubbing strategy"></div>
+        <div class="lkax" aria-hidden="true"><span></span><div id="lkax"></div></div>
+        <p class="lkcap">Attack success (TPR at 1% FPR)</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+
+<section class="band sec" id="why">
+  <div class="wrap">
+    <p class="kick">Findings</p>
+    <h2>Why scrubbing backfires</h2>
+    <div class="fl">
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">01</span>
+          <h3 id="s1">Better scrubbers&rsquo; misses leak <b>2.1&times;</b> more</h3>
+          <div class="seg2" role="radiogroup" aria-label="Attack">
+            <label><input type="radio" name="att1" value="mia" checked><span>Membership</span></label>
+            <label><input type="radio" name="att1" value="ext"><span>Extraction</span></label>
+          </div>
+        </div>
+        <figure class="fg lnk" id="f1">
+          <div class="fgh"><span class="lg" style="--c:var(--c-mask)"><i></i>masking</span><span class="lg" style="--c:var(--c-rew)"><i></i>rewriting</span><span class="who" aria-live="polite"></span></div>
+          <div class="sm" id="sm"></div>
+          <div class="tip"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">02</span>
+          <h3>Leakage follows how many PII remain <b id="s2"></b></h3>
+          <div class="seg2" role="radiogroup" aria-label="Attack">
+            <label><input type="radio" name="att2" value="mia" checked><span>Membership</span></label>
+            <label><input type="radio" name="att2" value="ext"><span>Extraction</span></label>
+          </div>
+        </div>
+        <figure class="fg lnk" id="f2">
+          <div class="fgh"><span class="lg" style="--c:var(--c-mask)"><i></i>masking</span><span class="lg" style="--c:var(--c-rew)"><i></i>rewriting</span><span class="who" aria-live="polite"></span></div>
+          <div class="chart"><svg role="img" aria-label="Leakage gain of PII missed by scrubbers against PII removed at random at the same rate"></svg></div>
+          <div class="tip"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">03</span>
+          <h3>Even after rewriting, misses leak <b>1.5&ndash;2.2&times;</b> more</h3>
+        </div>
+        <figure class="fg">
+          <div class="fgh"><span class="lg" style="--c:var(--c-mask)"><i></i>masked</span><span class="lg" style="--c:var(--c-rew)"><i></i>rewritten</span></div>
+          <div class="dbl" id="dbl"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">04</span>
+          <h3>At most <b>53%</b> of rewriters&rsquo; fakes are valid</h3>
+        </div>
+        <figure class="fg">
+          <div class="phc"><span>Typical fakes</span><code>REDACTED</code><code>XXXX XXXX XXXX XXXX</code><code>user@example.com</code></div>
+          <div class="fq" id="fq"></div>
+        </figure>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="method">
+  <div class="wrap">
+    <p class="kick">Method</p>
+    <h2>PII-RADAR</h2>
+    <div class="mctl">
+      <div class="steps" id="achips" role="group" aria-label="Animation steps"></div>
+    </div>
+    <div class="sizer" id="asizer"><div id="ainner"><div class="stage" id="stage" aria-hidden="true"></div></div></div>
+  </div>
+</section>
+
+<section class="band sec" id="results">
+  <div class="wrap">
+    <p class="kick">Results</p>
+    <h2>Better detection, without the leak</h2>
+    <div class="fl">
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">01</span>
+          <h3 id="r1">PII-RADAR&rsquo;s misses leak just <b>1.53&times;</b>, vs 3.77&times; with masks</h3>
+          <div class="seg2" role="radiogroup" aria-label="Attack">
+            <label><input type="radio" name="att3" value="mia" checked><span>Membership</span></label>
+            <label><input type="radio" name="att3" value="ext"><span>Extraction</span></label>
+          </div>
+        </div>
+        <figure class="fg lnk ev" id="g1">
+          <div class="fgh"><span class="lg" style="--c:var(--c-mask)"><i></i>masking</span><span class="lg" style="--c:var(--c-rew)"><i></i>rewriting</span><span class="lg" style="--c:var(--teal)"><i></i>PII-RADAR</span><span class="lg ho"><i></i>masks instead</span><span class="who" aria-live="polite"></span></div>
+          <div class="chart"><svg role="img" aria-label="Mean leakage gain of missed PII against detection rate, one dot per scrubber"></svg></div>
+          <div class="tip"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">02</span>
+          <h3><b>92%</b> of PII-RADAR&rsquo;s fakes are valid, like real PII</h3>
+        </div>
+        <figure class="fg">
+          <div class="fgh"><span class="lg sq" style="--c:var(--bar)"><i></i>valid</span><span class="lg sq" style="--c:var(--dim)"><i></i>invalid</span><span class="lg sq" style="--c:var(--acc)"><i></i>placeholder</span></div>
+          <div class="vq" id="vq"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">03</span>
+          <h3>The profile lifts validity from 47% to <b>90%</b></h3>
+        </div>
+        <figure class="fg">
+          <div class="fgh"><span class="lg sq" style="--c:var(--bar)"><i></i>valid</span><span class="lg sq" style="--c:var(--dim)"><i></i>not valid</span></div>
+          <div class="vq" id="vq2"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">04</span>
+          <h3><b>80.9%</b> of birth dates take the document&rsquo;s format</h3>
+          <div class="seg2" role="radiogroup" aria-label="PII kind">
+            <label><input type="radio" name="fmt" value="d" checked><span>Birth dates</span></label>
+            <label><input type="radio" name="fmt" value="a"><span>Streets</span></label>
+          </div>
+        </div>
+        <figure class="fg">
+          <div class="fxt" id="fxt"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">05</span>
+          <h3>Highest recall on <b>5 of 7</b> benchmarks</h3>
+        </div>
+        <figure class="fg">
+          <div class="fgh"><span class="lg" style="--c:var(--teal)"><i></i>PII-RADAR</span><span>best other:</span><span class="lg" style="--c:var(--c-mask)"><i></i>masking</span><span class="lg" style="--c:var(--c-rew)"><i></i>rewriting</span></div>
+          <div class="dbl rc" id="rc"></div>
+        </figure>
+      </article>
+
+      <article class="fd">
+        <div class="ft">
+          <span class="fn" aria-hidden="true">06</span>
+          <h3><b>2.9&ndash;10.4&times;</b> faster than other rewriters</h3>
+        </div>
+        <figure class="fg lnk ev" id="g6">
+          <div class="fgh"><span class="lg" style="--c:var(--c-mask)"><i></i>masking</span><span class="lg" style="--c:var(--c-rew)"><i></i>rewriting</span><span class="lg" style="--c:var(--teal)"><i></i>PII-RADAR</span><span class="lg fr"><i></i>prior best</span><span class="who" aria-live="polite"></span></div>
+          <div class="chart"><svg role="img" aria-label="Token recall against throughput, one dot per scrubber"></svg></div>
+          <div class="tip"></div>
+        </figure>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- BibTeX citation. Replace with the ICLR 2027 entry once the paper is public. -->
+<section class="band sec" id="bibtex">
+  <div class="wrap">
+    <p class="kick">Cite</p>
+    <h2>BibTeX</h2>
+    <div class="bib">
+      <button class="copy" id="copy" type="button">Copy</button>
+<pre id="bibtext">@misc{kowalczuk2027piiradar,
+  title     = {{PII-RADAR}: Rapid Detection and Replacement for {PII} Scrubbing},
+  author    = {Kowalczuk, Antoni and Marek, Bart{\l}omiej and Thakkar, Om and Dziedzic, Adam and Boenisch, Franziska},
+  year      = {2027}
+}</pre>
+    </div>
+  </div>
+</section>
+
+
+<script src="static/js/figures.js"></script>
+</body>
+</html>
