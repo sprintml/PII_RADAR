@@ -59,7 +59,6 @@ h1 span{color:var(--blue)}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font-weight:600;font-size:16px;text-decoration:none;color:var(--navy);border:2px solid var(--navy);background:none;cursor:pointer;font-family:inherit}
 .btn.pri{background:var(--navy);color:var(--barink)}
 .btn:hover{border-color:var(--blue)}
-.btn[aria-disabled=true]{pointer-events:none;background:none;color:var(--navy);border-style:dashed}
 .btn svg{width:17px;height:17px;fill:currentColor}
 
 /* teaser */
